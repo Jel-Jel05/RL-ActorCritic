@@ -21,10 +21,10 @@ from src.agents.sac import SACAgent
 AGENTS = {"A2C": A2CAgent, "PPO": PPOAgent, "SAC": SACAgent}
 
 
-def train(algo, env_id, gamma, lr, total_steps=None, seed=SEED, use_wandb=True):
+def train(algo, env_id, gamma, lr, total_steps=None, seed=SEED, use_wandb=True, alpha=None):
     total_steps = total_steps or ENVS[env_id]["total_steps"]
-    cfg = ALGO_CFGS[algo]
-    name = run_name(algo, env_id, gamma, lr)
+    cfg = dict(ALGO_CFGS[algo], alpha=alpha) if alpha is not None and algo == "SAC" else ALGO_CFGS[algo]
+    name = run_name(algo, env_id, gamma, lr) + (f"_a{alpha}" if alpha is not None and algo == "SAC" else "")
 
     set_seed(seed)
     device = get_device()
@@ -132,5 +132,6 @@ if __name__ == "__main__":
     p.add_argument("--steps", type=int, default=None, help="override total_steps")
     p.add_argument("--seed", type=int, default=SEED)
     p.add_argument("--no_wandb", action="store_true", help="run without W&B logging")
+    p.add_argument("--alpha", type=float, default=None, help="override SAC alpha (entropy weight)")
     a = p.parse_args()
-    train(a.algo, a.env, a.gamma, a.lr, a.steps, a.seed, use_wandb=not a.no_wandb)
+    train(a.algo, a.env, a.gamma, a.lr, a.steps, a.seed, use_wandb=not a.no_wandb, alpha=a.alpha)

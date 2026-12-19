@@ -1,6 +1,9 @@
 """
 SAC (Soft Actor-Critic) - discrete-action version.
 Off-policy, uses a replay buffer, twin Q-networks, and an entropy bonus for exploration.
+
+alpha is a fixed entropy regularization factor (lecture 09, p.39): it trades off
+reward against exploration. It is NOT learned here.
 """
 
 import numpy as np
@@ -16,7 +19,7 @@ class SACAgent:
         self.gamma = gamma
         self.cfg = cfg
         self.device = device
-        self.n_actions = n_actions
+        self.alpha = cfg["alpha"]  # weight of the entropy term in target and actor loss
 
         self.actor = Actor(obs_dim, n_actions, hidden).to(device)
         self.q1 = QNetwork(obs_dim, n_actions, hidden).to(device)
@@ -30,16 +33,6 @@ class SACAgent:
         self.actor_optimizer = torch.optim.Adam(self.actor.parameters(), lr=lr)
         self.q_optimizer = torch.optim.Adam(
             list(self.q1.parameters()) + list(self.q2.parameters()), lr=lr)
-
-        # entropy weight alpha, learned in log-space so it stays positive
-        self.log_alpha = torch.zeros(1, requires_grad=True, device=device)
-        self.alpha_optimizer = torch.optim.Adam([self.log_alpha], lr=lr)
-        # for discrete actions the max entropy is log(n_actions)
-        self.target_entropy = -cfg["target_entropy_scale"] * np.log(1.0 / n_actions)
-
-    @property
-    def alpha(self):
-        return self.log_alpha.exp()
 
     # acting
     @torch.no_grad()
@@ -76,19 +69,11 @@ class SACAgent:
         with torch.no_grad():
             min_q = torch.min(self.q1(states), self.q2(states))
         # maximize Q while keeping entropy high
-        actor_loss = (probs * (self.alpha.detach() * log_probs - min_q)).sum(dim=1).mean()
+        actor_loss = (probs * (self.alpha * log_probs - min_q)).sum(dim=1).mean()
 
         self.actor_optimizer.zero_grad()
         actor_loss.backward()
         self.actor_optimizer.step()
-
-        entropy = -(probs * log_probs).sum(dim=1)
-        # alpha -> target entropy: too random (H > target) lowers alpha, too deterministic raises it
-        alpha_loss = (self.log_alpha * (entropy - self.target_entropy).detach()).mean()
-
-        self.alpha_optimizer.zero_grad()
-        alpha_loss.backward()
-        self.alpha_optimizer.step()
 
         # soft update of both target critics
         tau = self.cfg["tau"]
@@ -98,14 +83,16 @@ class SACAgent:
                     tp.data.mul_(1 - tau)
                     tp.data.add_(tau * p.data)
 
+        entropy = -(probs * log_probs).sum(dim=1).mean()
         return {
             "q_loss": q_loss.item(),
             "actor_loss": actor_loss.item(),
-            "alpha": self.alpha.item(),
-            "entropy": entropy.mean().item(),
+            "entropy": entropy.item(),
         }
 
     # save / load
+    # shortcut: target critics are rebuilt from q1/q2 on load, so resuming training
+    # loses the slow-target state. Save them too if we ever resume instead of evaluating.
     def save(self, path):
         save_model({"actor": self.actor, "q1": self.q1, "q2": self.q2}, path)
 
