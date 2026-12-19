@@ -83,7 +83,8 @@ class SACAgent:
         self.actor_optimizer.step()
 
         entropy = -(probs * log_probs).sum(dim=1)
-        alpha_loss = -(self.log_alpha * (entropy - self.target_entropy).detach()).mean()
+        # alpha -> target entropy: too random (H > target) lowers alpha, too deterministic raises it
+        alpha_loss = (self.log_alpha * (entropy - self.target_entropy).detach()).mean()
 
         self.alpha_optimizer.zero_grad()
         alpha_loss.backward()
