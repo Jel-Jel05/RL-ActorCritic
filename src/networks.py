@@ -39,7 +39,12 @@ class Critic(nn.Module):
     def forward(self, state):
         return self.net(state).squeeze(-1)  # shape [batch] instead of [batch, 1]
 
-# TODO: QNetwork for SAC (discrete)
-#   - input: state (obs_dim), output: one Q value per action (n_actions)
-#   - same MLP style as Actor/Critic (2 hidden layers, HIDDEN_SIZE, ReLU)
-#   - SAC uses two of these (twin Q) + a target copy of each
+class QNetwork(nn.Module):
+    """Action value: state -> Q(s, a) for every discrete action."""
+
+    def __init__(self, obs_dim, n_actions, hidden=128):
+        super().__init__()
+        self.net = mlp(obs_dim, n_actions, hidden)
+
+    def forward(self, state):
+        return self.net(state)  # [batch, n_actions]
