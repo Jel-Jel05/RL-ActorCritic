@@ -51,6 +51,11 @@ def save_best(rows, path=BEST_PATH):
         key = f"{r['algo']}_{r['env']}"
         if key not in best or float(r["score"]) > float(best[key]["score"]):
             best[key] = r
+    # entries picked by the SAC alpha study (scripts/alpha_sweep.py) carry an "alpha"
+    # field: keep them, the gamma x lr grid must not replace the chosen SAC model
+    if os.path.exists(path):
+        with open(path) as f:
+            best.update({k: v for k, v in json.load(f).items() if "alpha" in v})
     with open(path, "w") as f:
         json.dump(best, f, indent=2)
     return best
