@@ -84,6 +84,8 @@ def plot_env_comparison(env_id, results, path):
 def main(algos, envs, use_wandb, alpha=None):
     with open(paths(alpha)[1]) as f:
         best = json.load(f)
+    # alpha runs get their own output files so they don't replace the main results
+    suffix = "" if alpha is None else f"_a{alpha}"
 
     os.makedirs(RESULTS_DIR, exist_ok=True)
     device = get_device()
@@ -104,7 +106,7 @@ def main(algos, envs, use_wandb, alpha=None):
         raw += [{"algo": algo, "env": env_id, "episode": i + 1, "duration": int(l)}
                 for i, l in enumerate(lengths)]
 
-        plot_path = os.path.join(RESULTS_DIR, f"test_{algo}_{env_id}.png")
+        plot_path = os.path.join(RESULTS_DIR, f"test_{algo}_{env_id}{suffix}.png")
         plot_durations(lengths, f"{algo} on {env_id} (γ={r['gamma']}, lr={r['lr']})", plot_path)
         by_env.setdefault(env_id, {})[algo] = lengths
 
@@ -117,7 +119,7 @@ def main(algos, envs, use_wandb, alpha=None):
               f"  return {returns.mean():7.1f}")
 
         if use_wandb:
-            run = wandb.init(project=WANDB_PROJECT, name=f"test_{algo}_{env_id}",
+            run = wandb.init(project=WANDB_PROJECT, name=f"test_{algo}_{env_id}{suffix}",
                              group="test", config=row, job_type="test")
             for i, (l, ret) in enumerate(zip(lengths, returns), 1):
                 wandb.log({"test/duration": l, "test/return": ret, "test/episode": i})
@@ -125,14 +127,14 @@ def main(algos, envs, use_wandb, alpha=None):
             run.finish()
 
     for env_id, results in by_env.items():
-        plot_env_comparison(env_id, results, os.path.join(RESULTS_DIR, f"test_compare_{env_id}.png"))
+        plot_env_comparison(env_id, results, os.path.join(RESULTS_DIR, f"test_compare_{env_id}{suffix}.png"))
 
-    with open(os.path.join(RESULTS_DIR, "test_results.csv"), "w", newline="") as f:
+    with open(os.path.join(RESULTS_DIR, f"test_results{suffix}.csv"), "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(summary[0].keys()))
         writer.writeheader()
         writer.writerows(summary)
 
-    with open(os.path.join(RESULTS_DIR, "test_durations.csv"), "w", newline="") as f:
+    with open(os.path.join(RESULTS_DIR, f"test_durations{suffix}.csv"), "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=["algo", "env", "episode", "duration"])
         writer.writeheader()
         writer.writerows(raw)
@@ -144,6 +146,6 @@ if __name__ == "__main__":
     p.add_argument("--envs", nargs="+", default=None)
     p.add_argument("--no_wandb", action="store_true")
     p.add_argument("--alpha", type=float, default=None,
-                   help="read best_params_a<alpha>.json from that alpha's sweep")
+                   help="test that alpha's sweep (best_params_a<alpha>.json); outputs get an _a<alpha> suffix")
     a = p.parse_args()
     main(a.algos, a.envs, use_wandb=not a.no_wandb, alpha=a.alpha)
