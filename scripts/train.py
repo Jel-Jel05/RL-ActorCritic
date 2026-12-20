@@ -19,6 +19,7 @@ from src.agents.ppo import PPOAgent
 from src.agents.sac import SACAgent
 
 AGENTS = {"A2C": A2CAgent, "PPO": PPOAgent, "SAC": SACAgent}
+SAC_LOG_EVERY = 100  # SAC updates every step: log its losses only every N steps
 
 
 def train(algo, env_id, gamma, lr, total_steps=None, seed=SEED, use_wandb=True, alpha=None):
@@ -75,7 +76,8 @@ def train(algo, env_id, gamma, lr, total_steps=None, seed=SEED, use_wandb=True, 
 
             if step >= cfg["learning_starts"] and len(buffer) >= cfg["batch_size"]:
                 losses = agent.update(buffer)
-                wandb.log({f"train/{k}": v for k, v in losses.items()}, step=step)
+                if step % SAC_LOG_EVERY == 0:
+                    wandb.log({f"train/{k}": v.item() for k, v in losses.items()}, step=step)
 
     else:
         for step in range(1, total_steps + 1):

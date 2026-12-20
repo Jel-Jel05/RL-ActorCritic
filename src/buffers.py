@@ -3,8 +3,6 @@ Memory for training data:
 - RolloutBuffer: on-policy storage for A2C / PPO (cleared after each update)
 - ReplayBuffer:  off-policy storage for SAC (sampled randomly)
 """
-import random
-from collections import deque
 
 import numpy as np
 import torch
@@ -83,21 +81,40 @@ class ReplayBuffer:
     """
 
     def __init__(self, capacity, device="cuda"):
-        self.memory = deque(maxlen=capacity)  # full -> oldest transition is dropped
+        self.capacity = capacity
         self.device = device
+        self.pos = 0      # next slot to write (wraps around -> overwrites the oldest)
+        self.size = 0
+        self.states = None  # NumPy arrays, created on the first add (state size known then)
+
+    def _allocate(self, state):
+        shape = (self.capacity, *np.shape(state))
+        self.states = np.zeros(shape, dtype=np.float32)
+        self.next_states = np.zeros(shape, dtype=np.float32)
+        self.actions = np.zeros(self.capacity, dtype=np.int64)
+        self.rewards = np.zeros(self.capacity, dtype=np.float32)
+        self.dones = np.zeros(self.capacity, dtype=np.float32)
 
     def add(self, state, action, reward, next_state, done):
-        self.memory.append((state, action, reward, next_state, done))
+        if self.states is None:
+            self._allocate(state)
+        i = self.pos
+        self.states[i] = state
+        self.actions[i] = action
+        self.rewards[i] = reward
+        self.next_states[i] = next_state
+        self.dones[i] = float(done)
+        self.pos = (self.pos + 1) % self.capacity
+        self.size = min(self.size + 1, self.capacity)
 
     def sample(self, batch_size):
-        states, actions, rewards, next_states, dones = zip(*random.sample(self.memory, batch_size))
-        return (
-            torch.as_tensor(np.array(states), dtype=torch.float32, device=self.device),
-            torch.as_tensor(actions, dtype=torch.long, device=self.device),
-            torch.as_tensor(rewards, dtype=torch.float32, device=self.device),
-            torch.as_tensor(np.array(next_states), dtype=torch.float32, device=self.device),
-            torch.as_tensor(dones, dtype=torch.float32, device=self.device),
-        )
+        # random indices (with replacement: duplicates are rare in a large buffer)
+        idx = np.random.randint(0, self.size, size=batch_size)
+
+        def t(x):
+            return torch.from_numpy(x[idx]).to(self.device, non_blocking=True)
+
+        return t(self.states), t(self.actions), t(self.rewards), t(self.next_states), t(self.dones)
 
     def __len__(self):
-        return len(self.memory)
+        return self.size

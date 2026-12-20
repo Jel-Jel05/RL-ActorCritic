@@ -29,6 +29,9 @@ class SACAgent:
         self.q2_target = QNetwork(obs_dim, n_actions, hidden).to(device)
         self.q1_target.load_state_dict(self.q1.state_dict())
         self.q2_target.load_state_dict(self.q2.state_dict())
+        # flat parameter lists, matched by position, for the soft target update
+        self._online_params = list(self.q1.parameters()) + list(self.q2.parameters())
+        self._target_params = list(self.q1_target.parameters()) + list(self.q2_target.parameters())
 
         self.actor_optimizer = torch.optim.Adam(self.actor.parameters(), lr=lr)
         self.q_optimizer = torch.optim.Adam(
@@ -37,12 +40,15 @@ class SACAgent:
     # acting
     @torch.no_grad()
     def select_action(self, state, greedy=False):
-        """Sample (or argmax when testing) an action. Same triple as A2C/PPO."""
-        s = torch.as_tensor(np.array(state), dtype=torch.float32, device=self.device)
+        """
+        Sample (or argmax when testing) an action. Returns the same triple as A2C/PPO,
+        but SAC never uses the value / log_prob slots, so they are None: skipping them
+        saves two Q-network passes and two GPU->CPU syncs every step.
+        """
+        s = torch.as_tensor(np.asarray(state, dtype=np.float32), device=self.device)
         dist = self.actor.get_dist(s)
         action = dist.probs.argmax() if greedy else dist.sample()
-        q = torch.min(self.q1(s), self.q2(s))[action].item()
-        return action.item(), q, dist.log_prob(action).item()
+        return action.item(), None, None
 
     # learning
     def update(self, buffer):
@@ -75,19 +81,18 @@ class SACAgent:
         actor_loss.backward()
         self.actor_optimizer.step()
 
-        # soft update of both target critics
-        tau = self.cfg["tau"]
+        # soft update of both target critics: target <- target + tau * (online - target),
+        # done for all parameters in one fused call instead of a Python loop
         with torch.no_grad():
-            for net, target_net in ((self.q1, self.q1_target), (self.q2, self.q2_target)):
-                for p, tp in zip(net.parameters(), target_net.parameters()):
-                    tp.data.mul_(1 - tau)
-                    tp.data.add_(tau * p.data)
+            torch._foreach_lerp_(self._target_params, self._online_params, self.cfg["tau"])
 
         entropy = -(probs * log_probs).sum(dim=1).mean()
+        # detached tensors, not floats: .item() would make the CPU wait for the GPU
+        # every step. train.py converts them only on the steps it logs.
         return {
-            "q_loss": q_loss.item(),
-            "actor_loss": actor_loss.item(),
-            "entropy": entropy.item(),
+            "q_loss": q_loss.detach(),
+            "actor_loss": actor_loss.detach(),
+            "entropy": entropy.detach(),
         }
 
     # save / load
