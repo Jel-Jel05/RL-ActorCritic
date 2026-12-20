@@ -88,6 +88,7 @@ def main(algos, envs, use_wandb):
     os.makedirs(RESULTS_DIR, exist_ok=True)
     device = get_device()
     summary, by_env = [], {}
+    raw = []
 
     for key, r in best.items():
         algo, env_id = r["algo"], r["env"]
@@ -100,6 +101,8 @@ def main(algos, envs, use_wandb):
         agent = load_agent(algo, env_id, float(r["gamma"]), float(r["lr"]),
                            r["model_path"], device)
         lengths, returns, seconds = run_tests(agent, env_id)
+        raw += [{"algo": algo, "env": env_id, "episode": i + 1, "duration": int(l)}
+                for i, l in enumerate(lengths)]
 
         plot_path = os.path.join(RESULTS_DIR, f"test_{algo}_{env_id}.png")
         plot_durations(lengths, f"{algo} on {env_id} (γ={r['gamma']}, lr={r['lr']})", plot_path)
@@ -128,6 +131,11 @@ def main(algos, envs, use_wandb):
         writer = csv.DictWriter(f, fieldnames=list(summary[0].keys()))
         writer.writeheader()
         writer.writerows(summary)
+
+    with open(os.path.join(RESULTS_DIR, "test_durations.csv"), "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=["algo", "env", "episode", "duration"])
+        writer.writeheader()
+        writer.writerows(raw)
 
 
 if __name__ == "__main__":
