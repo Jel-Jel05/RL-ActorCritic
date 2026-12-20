@@ -3,6 +3,9 @@ Memory for training data:
 - RolloutBuffer: on-policy storage for A2C / PPO (cleared after each update)
 - ReplayBuffer:  off-policy storage for SAC (sampled randomly)
 """
+import random
+from collections import deque
+
 import numpy as np
 import torch
 
@@ -73,8 +76,28 @@ class RolloutBuffer:
             b = idx[start:start + batch_size]
             yield {k: v[b] for k, v in data.items()}
 
-# TODO: ReplayBuffer for SAC
-#   - fixed size (SAC_CFG["buffer_size"]), overwrite oldest when full
-#   - add(state, action, reward, next_state, done)
-#   - sample(batch_size) -> random batch as torch tensors on the right device
-#   - __len__ to know when learning_starts is reached
+class ReplayBuffer:
+    """
+    Fixed-size off-policy memory for SAC. Keeps the most recent transitions
+    and samples random batches (decorrelates consecutive steps).
+    """
+
+    def __init__(self, capacity, device="cuda"):
+        self.memory = deque(maxlen=capacity)  # full -> oldest transition is dropped
+        self.device = device
+
+    def add(self, state, action, reward, next_state, done):
+        self.memory.append((state, action, reward, next_state, done))
+
+    def sample(self, batch_size):
+        states, actions, rewards, next_states, dones = zip(*random.sample(self.memory, batch_size))
+        return (
+            torch.as_tensor(np.array(states), dtype=torch.float32, device=self.device),
+            torch.as_tensor(actions, dtype=torch.long, device=self.device),
+            torch.as_tensor(rewards, dtype=torch.float32, device=self.device),
+            torch.as_tensor(np.array(next_states), dtype=torch.float32, device=self.device),
+            torch.as_tensor(dones, dtype=torch.float32, device=self.device),
+        )
+
+    def __len__(self):
+        return len(self.memory)

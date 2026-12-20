@@ -20,7 +20,7 @@ from configs.config import (ALGO_CFGS, HIDDEN_SIZE, SEED, N_TEST_EPISODES,
 from src.envs import make_env, get_env_dims
 from src.utils import get_device
 from scripts.train import AGENTS
-from scripts.sweep import BEST_PATH
+from scripts.sweep import paths
 
 
 def load_agent(algo, env_id, gamma, lr, model_path, device):
@@ -81,8 +81,8 @@ def plot_env_comparison(env_id, results, path):
     plt.close()
 
 
-def main(algos, envs, use_wandb):
-    with open(BEST_PATH) as f:
+def main(algos, envs, use_wandb, alpha=None):
+    with open(paths(alpha)[1]) as f:
         best = json.load(f)
 
     os.makedirs(RESULTS_DIR, exist_ok=True)
@@ -143,5 +143,7 @@ if __name__ == "__main__":
     p.add_argument("--algos", nargs="+", default=None)
     p.add_argument("--envs", nargs="+", default=None)
     p.add_argument("--no_wandb", action="store_true")
+    p.add_argument("--alpha", type=float, default=None,
+                   help="read best_params_a<alpha>.json from that alpha's sweep")
     a = p.parse_args()
-    main(a.algos, a.envs, use_wandb=not a.no_wandb)
+    main(a.algos, a.envs, use_wandb=not a.no_wandb, alpha=a.alpha)
