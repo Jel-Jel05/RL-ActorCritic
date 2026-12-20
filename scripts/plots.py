@@ -15,6 +15,7 @@ import pandas as pd
 
 from configs.config import ENVS, GAMMAS, LRS, RESULTS_DIR, WANDB_PROJECT
 from scripts.sweep import CSV_PATH as SWEEP_CSV, BEST_PATH
+from scripts.alpha_sweep import CSV_PATH as ALPHA_CSV
 
 FIG_DIR = os.path.join(RESULTS_DIR, "figures")
 DUR_CSV = os.path.join(RESULTS_DIR, "test_durations.csv")
@@ -84,21 +85,26 @@ def training_time(df):
 
 
 #  learning curves from W&B 
-def fetch_curves(df):
-    """Download mean_return_100 vs step for every sweep run, cache to curves.csv."""
+def fetch_curves(groups):
+    """Download mean_return_100 vs step for every (algo, env) run, cache to curves.csv."""
     import wandb
     api = wandb.Api()
     path = f"{api.default_entity}/{WANDB_PROJECT}"
     rows = []
-    for (algo, env), _ in df.groupby(["algo", "env"]):
+    for algo, env in groups:
         runs = api.runs(path, filters={"group": f"{algo}_{env}", "state": "finished"},
                         order="+created_at")
         latest = {}
         for run in runs:  # oldest -> newest: a re-run with the same config replaces the old one
-            latest[(run.config["gamma"], run.config["lr"])] = run
-        for (gamma, lr), run in latest.items():
+            # alpha only exists for SAC (A2C/PPO -> nan); SAC runs differ only by alpha
+            alpha = run.config.get("alpha", np.nan) if algo == "SAC" else np.nan
+            latest[(run.config["gamma"], run.config["lr"], alpha)] = run
+        for (gamma, lr, alpha), run in latest.items():
             h = run.history(keys=[CURVE_KEY], x_axis="_step", samples=300, pandas=True)
-            rows += [{"algo": algo, "env": env, "gamma": gamma, "lr": lr, "step": s, "value": v}
+            if h.empty:
+                continue
+            rows += [{"algo": algo, "env": env, "gamma": gamma, "lr": lr, "alpha": alpha,
+                      "step": s, "value": v}
                      for s, v in zip(h["_step"], h[CURVE_KEY])]
         print(f"fetched {algo} {env}: {len(latest)} runs")
     curves = pd.DataFrame(rows)
@@ -106,9 +112,11 @@ def fetch_curves(df):
     return curves
 
 
-def select(curves, algo, env, gamma, lr):
+def select(curves, algo, env, gamma, lr, alpha=None):
     c = curves[(curves.algo == algo) & (curves.env == env)
                & np.isclose(curves.gamma, gamma) & np.isclose(curves.lr, lr)]
+    if alpha is not None:
+        c = c[np.isclose(c.alpha, alpha)]
     return c.sort_values("step")
 
 
@@ -124,8 +132,11 @@ def curves_best(curves, best):
             if f"{algo}_{env}" not in best:
                 continue
             g, lr = best_cfg(best, algo, env)
-            c = select(curves, algo, env, g, lr)
-            ax.plot(c.step, c.value, label=f"{algo} (γ={g}, lr={lr:g})")
+            alpha = best[f"{algo}_{env}"].get("alpha")  # set for SAC (alpha study)
+            alpha = None if alpha is None else float(alpha)
+            c = select(curves, algo, env, g, lr, alpha)
+            label = f"{algo} (γ={g}, lr={lr:g}" + ("" if alpha is None else f", α={alpha:g}") + ")"
+            ax.plot(c.step, c.value, label=label)
         ax.set_xlabel("env steps")
         ax.set_ylabel("mean return (last 100 ep)")
         ax.set_title(env)
@@ -154,6 +165,24 @@ def curves_param(curves, best, algo, param):
     save(fig, f"learning_curves_{param}_{algo}.png")
 
 
+def curves_alpha(curves, alpha_df):
+    """SAC: one line per alpha, at each env's fixed (gamma, lr)."""
+    fig, axes = plt.subplots(1, len(ENV_LIST), figsize=(4.5 * len(ENV_LIST), 3.5))
+    for ax, env in zip(axes, ENV_LIST):
+        sub = alpha_df[alpha_df.env == env]
+        for _, r in sub.sort_values("alpha").iterrows():
+            c = select(curves, "SAC", env, r.gamma, r.lr, r.alpha)
+            ax.plot(c.step, c.value, label=f"α={r.alpha:g}")
+        if len(sub):
+            ax.set_title(f"SAC - {env} (γ={sub.gamma.iloc[-1]}, lr={sub.lr.iloc[-1]:g})")
+            ax.legend(fontsize=8)
+        else:
+            ax.set_title(f"SAC - {env} (no runs)")
+        ax.set_xlabel("env steps")
+        ax.set_ylabel("mean return (last 100 ep)")
+    save(fig, "learning_curves_alpha_SAC.png")
+
+
 #  from test_durations.csv 
 def test_boxplots(dur):
     fig, axes = plt.subplots(1, len(ENV_LIST), figsize=(4.5 * len(ENV_LIST), 3.5))
@@ -169,8 +198,15 @@ def test_boxplots(dur):
 
 def main(refresh):
     df = pd.read_csv(SWEEP_CSV)
+    df = df[df.algo != "SAC"]  # SAC is not tuned on the gamma x lr grid (alpha study instead)
     with open(BEST_PATH) as f:
         best = json.load(f)
+    alpha_df = pd.read_csv(ALPHA_CSV) if os.path.exists(ALPHA_CSV) else pd.DataFrame()
+    if len(alpha_df):
+        # only each env's latest (gamma, lr), same rule as scripts/alpha_sweep.py
+        last = alpha_df.groupby("env")[["gamma", "lr"]].last()
+        alpha_df = alpha_df[[tuple(last.loc[r.env]) == (r.gamma, r.lr)
+                             for r in alpha_df.itertuples()]]
 
     tuning_heatmaps(df)
     sensitivity(df, "gamma")
@@ -182,11 +218,18 @@ def main(refresh):
     else:
         print("no test_durations.csv -> run scripts.test first for box plots")
 
-    curves = pd.read_csv(CURVES_CSV) if os.path.exists(CURVES_CSV) and not refresh else fetch_curves(df)
+    groups = sorted({(r.algo, r.env) for r in df.itertuples()}
+                    | {("SAC", e) for e in alpha_df.get("env", [])})
+    curves = pd.read_csv(CURVES_CSV) if os.path.exists(CURVES_CSV) and not refresh else None
+    if curves is None or "alpha" not in curves or \
+            not set(groups) <= set(zip(curves.algo, curves.env)):
+        curves = fetch_curves(groups)  # no cache, old cache format, or new runs (e.g. SAC)
     curves_best(curves, best)
-    for algo in sorted(curves.algo.unique()):
+    for algo in sorted(df.algo.unique()):
         curves_param(curves, best, algo, "gamma")
         curves_param(curves, best, algo, "lr")
+    if len(alpha_df):
+        curves_alpha(curves, alpha_df)
 
 
 if __name__ == "__main__":
