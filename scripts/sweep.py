@@ -57,6 +57,13 @@ def save_best(rows, path=BEST_PATH):
 
 
 def sweep(algos, envs, steps=None, use_wandb=True, alpha=None):
+    if alpha is not None:
+        # alpha only exists in SAC: A2C/PPO runs would ignore it and overwrite their models
+        skipped = [a for a in algos if a != "SAC"]
+        if skipped:
+            print(f"--alpha is SAC-only: skipping {', '.join(skipped)}")
+        algos = [a for a in algos if a == "SAC"]
+
     csv_path, best_path = paths(alpha)
     rows = load_done(csv_path)
     done = {(r["algo"], r["env"], float(r["gamma"]), float(r["lr"])) for r in rows}
