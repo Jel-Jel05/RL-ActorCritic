@@ -121,8 +121,9 @@ def train(algo, env_id, gamma, lr, total_steps=None, seed=SEED, use_wandb=True, 
     env.close()
 
     print(f"[{name}] episodes={episodes} score={final_score:.1f} time={train_time:.0f}s")
+    # "/" even on Windows, so results CSVs/JSONs also work on Colab (Linux)
     return {"name": name, "score": final_score, "train_time": train_time,
-            "model_path": model_path}
+            "model_path": model_path.replace(os.sep, "/")}
 
 
 if __name__ == "__main__":

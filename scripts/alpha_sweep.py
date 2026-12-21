@@ -85,7 +85,8 @@ def alpha_sweep(env_id, gamma, lr, alphas, steps=None, use_wandb=True):
         save_row(row)
         rows.append(row)
 
-    chosen = update_best_files(rows)
+    # re-read the CSV: other alpha_sweep processes running in parallel may have added rows
+    chosen = update_best_files(load_rows())
     print("\nScore per alpha:")
     for r in rows:
         if r["env"] == env_id and (float(r["gamma"]), float(r["lr"])) == (gamma, lr):
