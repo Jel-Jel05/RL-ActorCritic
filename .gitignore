@@ -5,3 +5,4 @@ venv/
 wandb/
 .ipynb_checkpoints/
 *.pt
+logs/
