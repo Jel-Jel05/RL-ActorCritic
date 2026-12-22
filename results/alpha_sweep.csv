@@ -1,0 +1,13 @@
+algo,env,gamma,lr,alpha,score,train_time,model_path
+SAC,CartPole-v1,0.9,1e-05,0.05,264.28,646.1110007762909,models/SAC_CartPole-v1_g0.9_lr1e-05_a0.05.pt
+SAC,CartPole-v1,0.9,1e-05,0.1,378.84,649.7256414890289,models/SAC_CartPole-v1_g0.9_lr1e-05_a0.1.pt
+SAC,CartPole-v1,0.9,1e-05,0.2,333.09,651.8509590625763,models/SAC_CartPole-v1_g0.9_lr1e-05_a0.2.pt
+SAC,CartPole-v1,0.9,1e-05,0.5,361.86,652.3236560821533,models/SAC_CartPole-v1_g0.9_lr1e-05_a0.5.pt
+SAC,Acrobot-v1,0.9,0.0001,0.05,-500.0,2187.99631023407,models/SAC_Acrobot-v1_g0.9_lr0.0001_a0.05.pt
+SAC,Acrobot-v1,0.9,0.0001,0.1,-500.0,2190.7404351234436,models/SAC_Acrobot-v1_g0.9_lr0.0001_a0.1.pt
+SAC,Acrobot-v1,0.9,0.0001,0.2,-500.0,2202.258176088333,models/SAC_Acrobot-v1_g0.9_lr0.0001_a0.2.pt
+SAC,Acrobot-v1,0.9,0.0001,0.5,-500.0,2204.3388822078705,models/SAC_Acrobot-v1_g0.9_lr0.0001_a0.5.pt
+SAC,MountainCar-v0,0.9,0.001,0.5,-200.0,4692.09774518013,models/SAC_MountainCar-v0_g0.9_lr0.001_a0.5.pt
+SAC,MountainCar-v0,0.9,0.001,0.2,-200.0,4697.292571783066,models/SAC_MountainCar-v0_g0.9_lr0.001_a0.2.pt
+SAC,MountainCar-v0,0.9,0.001,0.05,-200.0,4731.359220266342,models/SAC_MountainCar-v0_g0.9_lr0.001_a0.05.pt
+SAC,MountainCar-v0,0.9,0.001,0.1,-200.0,4739.70964384079,models/SAC_MountainCar-v0_g0.9_lr0.001_a0.1.pt

@@ -1,0 +1,4 @@
+algo,env,gamma,lr,mean_duration,std_duration,min_duration,max_duration,mean_return,mean_seconds
+SAC,CartPole-v1,0.9,1e-05,465.37,61.71542027726944,284,500,465.37,0.37084780931472777
+SAC,Acrobot-v1,0.9,0.0001,500.0,0.0,500,500,-500.0,0.45410264253616334
+SAC,MountainCar-v0,0.9,0.001,200.0,0.0,200,200,-200.0,0.16183977365493774

@@ -1,0 +1,12 @@
+{
+  "algo": "PPO",
+  "env": "CartPole-v1",
+  "gamma": 0.99,
+  "lr": 0.0001,
+  "alpha": null,
+  "score": 499.67,
+  "test_return": 500.0,
+  "test_std": 0.0,
+  "train_time": 653.8720371723175,
+  "model_path": "models/PPO_CartPole-v1_g0.99_lr0.0001.pt"
+}

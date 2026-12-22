@@ -55,7 +55,7 @@ SAC_CFG = {
     "batch_size": 256,
     "learning_starts": 1_000,      # random steps before training starts
     "tau": 0.005,                  # soft update speed of target Q-nets
-    "target_entropy_scale": 0.98,  # for automatic alpha tuning (discrete SAC)
+    "alpha": 0.2,                  # entropy regularization factor (fixed, not learned)
 }
 
 ALGO_CFGS = {"A2C": A2C_CFG, "PPO": PPO_CFG, "SAC": SAC_CFG}

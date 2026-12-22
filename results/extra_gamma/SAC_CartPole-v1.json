@@ -1,0 +1,12 @@
+{
+  "algo": "SAC",
+  "env": "CartPole-v1",
+  "gamma": 0.99,
+  "lr": 1e-05,
+  "alpha": 0.1,
+  "score": 356.32,
+  "test_return": 408.74,
+  "test_std": 76.76530726832272,
+  "train_time": 1436.0075721740723,
+  "model_path": "models/SAC_CartPole-v1_g0.99_lr1e-05_a0.1.pt"
+}
