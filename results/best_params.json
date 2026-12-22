@@ -1,0 +1,86 @@
+{
+  "A2C_CartPole-v1": {
+    "algo": "A2C",
+    "env": "CartPole-v1",
+    "gamma": "0.9",
+    "lr": "0.001",
+    "score": "290.09",
+    "train_time": "129.2352056503296",
+    "model_path": "models/A2C_CartPole-v1_g0.9_lr0.001.pt"
+  },
+  "PPO_CartPole-v1": {
+    "algo": "PPO",
+    "env": "CartPole-v1",
+    "gamma": "0.9",
+    "lr": "0.0001",
+    "score": "381.5",
+    "train_time": "192.47417759895325",
+    "model_path": "models/PPO_CartPole-v1_g0.9_lr0.0001.pt"
+  },
+  "A2C_Acrobot-v1": {
+    "algo": "A2C",
+    "env": "Acrobot-v1",
+    "gamma": "0.7",
+    "lr": "0.001",
+    "score": "-390.83",
+    "train_time": "137.44123578071594",
+    "model_path": "models/A2C_Acrobot-v1_g0.7_lr0.001.pt"
+  },
+  "PPO_Acrobot-v1": {
+    "algo": "PPO",
+    "env": "Acrobot-v1",
+    "gamma": "0.9",
+    "lr": "0.001",
+    "score": "-196.82",
+    "train_time": "202.07932209968567",
+    "model_path": "models/PPO_Acrobot-v1_g0.9_lr0.001.pt"
+  },
+  "A2C_MountainCar-v0": {
+    "algo": "A2C",
+    "env": "MountainCar-v0",
+    "gamma": 0.5,
+    "lr": 0.001,
+    "score": -200.0,
+    "train_time": 403.177766084671,
+    "model_path": "models/A2C_MountainCar-v0_g0.5_lr0.001.pt"
+  },
+  "PPO_MountainCar-v0": {
+    "algo": "PPO",
+    "env": "MountainCar-v0",
+    "gamma": 0.5,
+    "lr": 0.001,
+    "score": -200.0,
+    "train_time": 597.7613399028778,
+    "model_path": "models/PPO_MountainCar-v0_g0.5_lr0.001.pt"
+  },
+  "SAC_CartPole-v1": {
+    "algo": "SAC",
+    "env": "CartPole-v1",
+    "gamma": "0.9",
+    "lr": "1e-05",
+    "alpha": "0.1",
+    "score": "378.84",
+    "train_time": "649.7256414890289",
+    "model_path": "models/SAC_CartPole-v1_g0.9_lr1e-05_a0.1.pt"
+  },
+  "SAC_Acrobot-v1": {
+    "algo": "SAC",
+    "env": "Acrobot-v1",
+    "gamma": "0.9",
+    "lr": "0.0001",
+    "alpha": "0.05",
+    "score": "-500.0",
+    "train_time": "2187.99631023407",
+    "model_path": "models/SAC_Acrobot-v1_g0.9_lr0.0001_a0.05.pt"
+  },
+  "SAC_MountainCar-v0": {
+    "algo": "SAC",
+    "env": "MountainCar-v0",
+    "gamma": "0.9",
+    "lr": "0.001",
+    "alpha": "0.5",
+    "score": "-200.0",
+    "train_time": "4692.09774518013",
+    "model_path": "models/SAC_MountainCar-v0_g0.9_lr0.001_a0.5.pt"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "algo": "A2C",
+  "env": "CartPole-v1",
+  "gamma": 0.99,
+  "lr": 0.001,
+  "alpha": null,
+  "score": 423.44,
+  "test_return": 500.0,
+  "test_std": 0.0,
+  "train_time": 454.61474800109863,
+  "model_path": "models/A2C_CartPole-v1_g0.99_lr0.001.pt"
+}

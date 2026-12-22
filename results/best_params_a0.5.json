@@ -1,0 +1,32 @@
+{
+  "SAC_CartPole-v1": {
+    "algo": "SAC",
+    "env": "CartPole-v1",
+    "gamma": "0.9",
+    "lr": "1e-05",
+    "alpha": "0.5",
+    "score": "361.86",
+    "train_time": "652.3236560821533",
+    "model_path": "models/SAC_CartPole-v1_g0.9_lr1e-05_a0.5.pt"
+  },
+  "SAC_Acrobot-v1": {
+    "algo": "SAC",
+    "env": "Acrobot-v1",
+    "gamma": "0.9",
+    "lr": "0.0001",
+    "alpha": "0.5",
+    "score": "-500.0",
+    "train_time": "2204.3388822078705",
+    "model_path": "models/SAC_Acrobot-v1_g0.9_lr0.0001_a0.5.pt"
+  },
+  "SAC_MountainCar-v0": {
+    "algo": "SAC",
+    "env": "MountainCar-v0",
+    "gamma": "0.9",
+    "lr": "0.001",
+    "alpha": "0.5",
+    "score": "-200.0",
+    "train_time": "4692.09774518013",
+    "model_path": "models/SAC_MountainCar-v0_g0.9_lr0.001_a0.5.pt"
+  }
+}

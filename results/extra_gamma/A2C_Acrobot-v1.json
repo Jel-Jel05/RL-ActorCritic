@@ -1,0 +1,12 @@
+{
+  "algo": "A2C",
+  "env": "Acrobot-v1",
+  "gamma": 0.99,
+  "lr": 0.001,
+  "alpha": null,
+  "score": -499.17,
+  "test_return": -500.0,
+  "test_std": 0.0,
+  "train_time": 468.7677433490753,
+  "model_path": "models/A2C_Acrobot-v1_g0.99_lr0.001.pt"
+}

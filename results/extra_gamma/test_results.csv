@@ -1,0 +1,7 @@
+algo,env,gamma,lr,alpha,mean_duration,std_duration,min_duration,max_duration,mean_return
+A2C,Acrobot-v1,0.99,0.001,,500.0,0.0,500,500,-500.0
+A2C,CartPole-v1,0.99,0.001,,500.0,0.0,500,500,500.0
+PPO,Acrobot-v1,0.99,0.001,,86.46,16.99436377155673,63,151,-85.46
+PPO,CartPole-v1,0.99,0.0001,,500.0,0.0,500,500,500.0
+SAC,Acrobot-v1,0.99,0.0001,0.05,500.0,0.0,500,500,-500.0
+SAC,CartPole-v1,0.99,1e-05,0.1,408.74,76.76530726832272,263,500,408.74

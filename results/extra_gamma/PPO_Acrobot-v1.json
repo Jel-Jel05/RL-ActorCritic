@@ -1,0 +1,12 @@
+{
+  "algo": "PPO",
+  "env": "Acrobot-v1",
+  "gamma": 0.99,
+  "lr": 0.001,
+  "alpha": null,
+  "score": -87.64,
+  "test_return": -85.46,
+  "test_std": 16.99436377155673,
+  "train_time": 671.9791371822357,
+  "model_path": "models/PPO_Acrobot-v1_g0.99_lr0.001.pt"
+}
